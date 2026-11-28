@@ -60,14 +60,14 @@ $paneles = [
                 'url' => 'ofertas.php',
             ],
             [
-                'titulo' => 'Mis compras',
-                'descripcion' => 'Consulta tu historial de compras.',
-                'url' => 'cliente/compras',
+                'titulo' => 'Mis compras y cupones',
+                'descripcion' => 'Consulta tu historial de compras y tus cupones adquiridos.',
+                'url' => 'mis-compras.php',
             ],
             [
                 'titulo' => 'Mi perfil',
-                'descripcion' => 'Consulta y administra tus datos.',
-                'url' => '#',
+                'descripcion' => 'Consulta y actualiza tus datos personales.',
+                'url' => 'perfil-cliente.php',
             ],
         ],
     ],
@@ -95,8 +95,18 @@ $paneles = [
         'opciones' => [
             [
                 'titulo' => 'Gestionar usuarios',
-                'descripcion' => 'Administra las cuentas registradas.',
-                'url' => '#',
+                'descripcion' => 'Consulta los clientes, empresas y administradores registrados.',
+                'url' => 'usuarios.php',
+            ],
+            [
+                'titulo' => 'Listado de administradores',
+                'descripcion' => 'Consulta los administradores registrados en la plataforma.',
+                'url' => 'administradores.php',
+            ],
+            [
+                'titulo' => 'Perfiles de clientes',
+                'descripcion' => 'Consulta los perfiles y datos de los clientes registrados.',
+                'url' => 'clientes.php',
             ],
             [
                 'titulo' => 'Registrar administradores',
@@ -107,6 +117,26 @@ $paneles = [
                 'titulo' => 'Aprobar empresas',
                 'descripcion' => 'Revisa las solicitudes de registro.',
                 'url' => 'empresas-pendientes.php',
+            ],
+            [
+                'titulo' => 'Listado de empresas',
+                'descripcion' => 'Consulta todas las empresas registradas y sus estados.',
+                'url' => 'empresas.php',
+            ],
+            [
+                'titulo' => 'Reportes de empresas',
+                'descripcion' => 'Consulta los reportes e indicadores de actividad de las empresas.',
+                'url' => 'reportes-empresas.php',
+            ],
+            [
+                'titulo' => 'Reportes de administradores',
+                'descripcion' => 'Consulta los reportes y actividad de los administradores.',
+                'url' => 'reportes-administradores.php',
+            ],
+            [
+                'titulo' => 'Bitácora administrativa',
+                'descripcion' => 'Consulta el historial de acciones y eventos administrativos.',
+                'url' => 'bitacora-administrativa.php',
             ],
             [
                 'titulo' => 'Gestionar ofertas',
