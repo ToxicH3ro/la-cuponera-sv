@@ -37,19 +37,27 @@ $busqueda = $_GET['buscar'] ?? '';
 $fechaInicio = $_GET['desde'] ?? '';
 $fechaFin = $_GET['hasta'] ?? '';
 
+$actividadDesde = $_GET['actividad_desde'] ?? '';
+$actividadHasta = $_GET['actividad_hasta'] ?? '';
+
 // Validar los tipos recibidos.
 if (
     !is_string($busqueda)
     || !is_string($fechaInicio)
     || !is_string($fechaFin)
+    || !is_string($actividadDesde)
+    || !is_string($actividadHasta)
 ) {
     http_response_code(400);
     exit('Los filtros enviados no son válidos.');
 }
 
+// Limpiar los valores recibidos.
 $busqueda = trim($busqueda);
 $fechaInicio = trim($fechaInicio);
 $fechaFin = trim($fechaFin);
+$actividadDesde = trim($actividadDesde);
+$actividadHasta = trim($actividadHasta);
 
 $administradores = [];
 $mensajeError = '';
@@ -59,10 +67,12 @@ try {
     $controlador = new AdminController($pdo);
 
     $administradores = $controlador->obtenerReporteAdministradores(
-        $fechaInicio !== '' ? $fechaInicio : null,
-        $fechaFin !== '' ? $fechaFin : null,
-        $busqueda
-    );
+    $fechaInicio !== '' ? $fechaInicio : null,
+    $fechaFin !== '' ? $fechaFin : null,
+    $busqueda,
+    $actividadDesde !== '' ? $actividadDesde : null,
+    $actividadHasta !== '' ? $actividadHasta : null
+);
 
 } catch (InvalidArgumentException $e) {
 
@@ -86,14 +96,25 @@ $resumen = [
     'activos' => 0,
     'inactivos' => 0,
     'bloqueados' => 0,
+    'acciones' => 0,
+    'administradores_con_actividad' => 0,
 ];
 
+// Contar los estados de los administradores.
 foreach ($administradores as $administrador) {
 
     $estado = (string) $administrador['estado'];
 
     if (array_key_exists($estado, $resumen)) {
         $resumen[$estado]++;
+    }
+
+    $cantidadAcciones = (int) $administrador['total_acciones'];
+
+    $resumen['acciones'] += $cantidadAcciones;
+
+    if ($cantidadAcciones > 0) {
+        $resumen['administradores_con_actividad']++;
     }
 }
 
@@ -153,8 +174,8 @@ $clasesEstado = [
                 <h1>Reportes de administradores</h1>
 
                 <p>
-                    Consulta las cuentas administrativas, sus estados
-                    y sus fechas de registro y actualización.
+                    Consulta las cuentas administrativas, sus estados,
+                    las acciones realizadas y sus fechas de actividad.
                 </p>
 
             </div>
@@ -209,6 +230,36 @@ $clasesEstado = [
                         id="hasta"
                         name="hasta"
                         value="<?= escaparReporteAdministradores($fechaFin) ?>"
+                    >
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="actividad_desde">
+                        Actividad desde
+                    </label>
+
+                    <input
+                        type="date"
+                        id="actividad_desde"
+                        name="actividad_desde"
+                        value="<?= escaparReporteAdministradores($actividadDesde) ?>"
+                    >
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="actividad_hasta">
+                        Actividad hasta
+                    </label>
+
+                    <input
+                        type="date"
+                        id="actividad_hasta"
+                        name="actividad_hasta"
+                        value="<?= escaparReporteAdministradores($actividadHasta) ?>"
                     >
 
                 </div>
@@ -280,6 +331,26 @@ $clasesEstado = [
 
                     </div>
 
+                    <div class="company-summary-card">
+
+                        <span>Acciones administrativas</span>
+
+                        <strong>
+                            <?= $resumen['acciones'] ?>
+                        </strong>
+
+                    </div>
+
+                    <div class="company-summary-card">
+
+                        <span>Administradores con actividad</span>
+
+                        <strong>
+                            <?= $resumen['administradores_con_actividad'] ?>
+                        </strong>
+
+                    </div>
+
                 </section>
 
                 <div class="company-list-heading">
@@ -305,6 +376,35 @@ $clasesEstado = [
 
                             <?= $fechaFin !== ''
                                 ? escaparReporteAdministradores($fechaFin)
+                                : 'Sin fecha final'
+                            ?>.
+
+                        <?php endif; ?>
+
+                    </p>
+                    
+                    <p>
+
+                        <?php if (
+                            $actividadDesde === ''
+                            && $actividadHasta === ''
+                        ): ?>
+
+                            Actividad: se consideran todos los registros de la bitácora.
+
+                        <?php else: ?>
+
+                            Período de actividad:
+
+                            <?= $actividadDesde !== ''
+                                ? escaparReporteAdministradores($actividadDesde)
+                                : 'Sin fecha inicial'
+                            ?>
+
+                            hasta
+
+                            <?= $actividadHasta !== ''
+                                ? escaparReporteAdministradores($actividadHasta)
                                 : 'Sin fecha final'
                             ?>.
 
@@ -342,6 +442,10 @@ $clasesEstado = [
                                     <th>Estado</th>
                                     <th>Fecha de registro</th>
                                     <th>Última actualización</th>
+                                    <th>Acciones realizadas</th>
+                                    <th>Última actividad</th>
+                                    <th>Tipos de operaciones</th>
+                                    <th>Detalle</th>
                                 </tr>
 
                             </thead>
@@ -397,6 +501,51 @@ $clasesEstado = [
                                             <?= escaparReporteAdministradores(
                                                 (string) $administrador['actualizado_en']
                                             ) ?>
+                                        </td>
+
+                                        <td>
+                                            <strong>
+                                                <?= (int) $administrador['total_acciones'] ?>
+                                            </strong>
+                                        </td>
+
+                                        <td>
+
+                                            <?= $administrador['ultima_actividad'] !== null
+                                                ? escaparReporteAdministradores(
+                                                    (string) $administrador['ultima_actividad']
+                                                )
+                                                : 'Sin actividad'
+                                            ?>
+
+                                        </td>
+
+                                        <td>
+                                            <?= escaparReporteAdministradores(
+                                                str_replace(
+                                                    ',',
+                                                    ', ',
+                                                    (string) $administrador['tipos_acciones']
+                                                )
+                                            ) ?>
+                                        </td>
+
+                                        <td>
+
+                                            <?php
+                                            $urlBitacora = 'bitacora-administrativa.php?'
+                                                . http_build_query([
+                                                    'buscar' => (string) $administrador['usuario'],
+                                                ]);
+                                            ?>
+
+                                            <a
+                                                href="<?= escaparReporteAdministradores($urlBitacora) ?>"
+                                                class="admin-back-link"
+                                            >
+                                                Ver actividad
+                                            </a>
+
                                         </td>
 
                                     </tr>

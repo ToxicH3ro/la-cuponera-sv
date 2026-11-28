@@ -91,18 +91,22 @@ class AdminController
     }
 
     /**
-     * Obtiene el reporte de cuentas administrativas.
-     * Permite filtrar por fechas de registro y búsqueda.
+     * Obtiene el reporte de cuentas administrativas y actividad.
+     * Permite filtrar por fecha de registro, búsqueda y período de actividad.
      */
     public function obtenerReporteAdministradores(
         ?string $fechaInicio = null,
         ?string $fechaFin = null,
-        string $busqueda = ''
+        string $busqueda = '',
+        ?string $actividadDesde = null,
+        ?string $actividadHasta = null
     ): array {
         return $this->reporteModel->obtenerReporteAdministradores(
             $fechaInicio,
             $fechaFin,
-            $busqueda
+            $busqueda,
+            $actividadDesde,
+            $actividadHasta
         );
     }
 

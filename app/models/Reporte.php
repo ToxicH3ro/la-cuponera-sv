@@ -228,15 +228,18 @@ class Reporte
     }
 
     /**
-     * Obtiene las cuentas de administradores para la reportería.
-     * Permite filtrar por fecha de registro y buscar por usuario o correo.
-     * Siempre consulta exclusivamente cuentas con rol admin.
+     * Obtiene el reporte de cuentas administrativas y su actividad.
+     * Las fechas de registro filtran las cuentas de administradores.
+     * Las fechas de actividad filtran las acciones de la bitácora.
      */
     public function obtenerReporteAdministradores(
         ?string $fechaInicio = null,
         ?string $fechaFin = null,
-        string $busqueda = ''
+        string $busqueda = '',
+        ?string $actividadDesde = null,
+        ?string $actividadHasta = null
     ): array {
+        // Validar fechas de registro.
         $fechaInicio = $this->validarFecha($fechaInicio);
         $fechaFin = $this->validarFecha($fechaFin);
 
@@ -246,7 +249,21 @@ class Reporte
             && $fechaInicio > $fechaFin
         ) {
             throw new InvalidArgumentException(
-                'La fecha inicial no puede ser posterior a la fecha final.'
+                'La fecha inicial de registro no puede ser posterior a la final.'
+            );
+        }
+
+        // Validar fechas de actividad.
+        $actividadDesde = $this->validarFecha($actividadDesde);
+        $actividadHasta = $this->validarFecha($actividadHasta);
+
+        if (
+            $actividadDesde !== null
+            && $actividadHasta !== null
+            && $actividadDesde > $actividadHasta
+        ) {
+            throw new InvalidArgumentException(
+                'La fecha inicial de actividad no puede ser posterior a la final.'
             );
         }
 
@@ -260,44 +277,144 @@ class Reporte
 
         $sql = '
             SELECT
-                id,
-                usuario,
-                correo,
-                estado,
-                creado_en,
-                actualizado_en
-            FROM usuarios
-            WHERE rol = :rol
+                u.id,
+                u.usuario,
+                u.correo,
+                u.estado,
+                u.creado_en,
+                u.actualizado_en,
+
+                COALESCE(actividad.total_acciones, 0)
+                    AS total_acciones,
+
+                actividad.ultima_actividad,
+
+                COALESCE(
+                    actividad.tipos_acciones,
+                    :sin_actividad
+                ) AS tipos_acciones,
+
+                COALESCE(actividad.empresas_aprobadas, 0)
+                    AS empresas_aprobadas,
+
+                COALESCE(actividad.empresas_rechazadas, 0)
+                    AS empresas_rechazadas,
+
+                COALESCE(actividad.administradores_registrados, 0)
+                    AS administradores_registrados
+
+            FROM usuarios u
+
+            LEFT JOIN (
+                SELECT
+                    administrador_id,
+
+                    COUNT(*) AS total_acciones,
+
+                    MAX(creado_en) AS ultima_actividad,
+
+                    GROUP_CONCAT(
+                        DISTINCT accion
+                        ORDER BY accion ASC
+                    ) AS tipos_acciones,
+
+                    SUM(
+                        CASE
+                            WHEN accion = :accion_aprobada
+                            THEN 1
+                            ELSE 0
+                        END
+                    ) AS empresas_aprobadas,
+
+                    SUM(
+                        CASE
+                            WHEN accion = :accion_rechazada
+                            THEN 1
+                            ELSE 0
+                        END
+                    ) AS empresas_rechazadas,
+
+                    SUM(
+                        CASE
+                            WHEN accion = :accion_admin
+                            THEN 1
+                            ELSE 0
+                        END
+                    ) AS administradores_registrados
+
+                FROM bitacora_administrativa
+
+                WHERE 1 = 1
         ';
 
         $parametros = [
-            'rol' => 'admin',
+            'sin_actividad' => 'Sin actividad registrada',
+            'accion_aprobada' => 'EMPRESA_APROBADA',
+            'accion_rechazada' => 'EMPRESA_RECHAZADA',
+            'accion_admin' => 'ADMINISTRADOR_REGISTRADO',
         ];
 
-        if ($fechaInicio !== null) {
+        // Filtros de actividad.
+        if ($actividadDesde !== null) {
             $sql .= '
-                AND creado_en >= :fecha_inicio
+                AND creado_en >= :actividad_desde
             ';
 
-            $parametros['fecha_inicio'] = $fechaInicio . ' 00:00:00';
+            $parametros['actividad_desde'] =
+                $actividadDesde . ' 00:00:00';
+        }
+
+        if ($actividadHasta !== null) {
+            $sql .= '
+                AND creado_en < DATE_ADD(
+                    :actividad_hasta,
+                    INTERVAL 1 DAY
+                )
+            ';
+
+            $parametros['actividad_hasta'] =
+                $actividadHasta . ' 00:00:00';
+        }
+
+        $sql .= '
+                GROUP BY administrador_id
+
+            ) actividad
+                ON actividad.administrador_id = u.id
+
+            WHERE u.rol = :rol
+        ';
+
+        $parametros['rol'] = 'admin';
+
+        // Filtros de fecha de registro de la cuenta.
+        if ($fechaInicio !== null) {
+            $sql .= '
+                AND u.creado_en >= :fecha_inicio
+            ';
+
+            $parametros['fecha_inicio'] =
+                $fechaInicio . ' 00:00:00';
         }
 
         if ($fechaFin !== null) {
             $sql .= '
-                AND creado_en < DATE_ADD(
+                AND u.creado_en < DATE_ADD(
                     :fecha_fin,
                     INTERVAL 1 DAY
                 )
             ';
 
-            $parametros['fecha_fin'] = $fechaFin . ' 00:00:00';
+            $parametros['fecha_fin'] =
+                $fechaFin . ' 00:00:00';
         }
 
+        // Búsqueda por usuario o correo.
         if ($busqueda !== '') {
             $sql .= '
                 AND (
-                    usuario LIKE :usuario
-                    OR correo LIKE :correo
+                    u.usuario LIKE :usuario
+                    OR u.correo LIKE :correo
                 )
             ';
 
@@ -308,7 +425,7 @@ class Reporte
         }
 
         $sql .= '
-            ORDER BY creado_en DESC, id DESC
+            ORDER BY u.creado_en DESC, u.id DESC
         ';
 
         $stmt = $this->pdo->prepare($sql);
