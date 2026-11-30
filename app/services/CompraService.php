@@ -9,6 +9,8 @@ require_once dirname(__DIR__) . '/services/FacturaService.php';
 
 class CompraService
 {
+    public const MAX_CUPONES_POR_OFERTA = 5;
+
     private Compra $compraModel;
     private Oferta $ofertaModel;
     private Cupon $cuponModel;
@@ -45,6 +47,13 @@ class CompraService
         if ($cantidad <= 0) {
             throw new InvalidArgumentException(
                 'La cantidad de cupones debe ser mayor que cero.'
+            );
+        }
+
+        if ($cantidad > self::MAX_CUPONES_POR_OFERTA) {
+            throw new DomainException(
+                'Puedes comprar un máximo de ' . self::MAX_CUPONES_POR_OFERTA
+                . ' cupones de la misma oferta.'
             );
         }
 
@@ -93,6 +102,28 @@ class CompraService
             if ($oferta['comision_porcentaje'] === null) {
                 throw new DomainException(
                     'La empresa todavía no tiene una comisión configurada.'
+                );
+            }
+
+            // El bloqueo del cliente serializa sus compras concurrentes.
+            $comprados = $this->cuponModel->contarCompradosPorCliente(
+                $clienteId,
+                $ofertaId
+            );
+
+            $restantes = self::MAX_CUPONES_POR_OFERTA - $comprados;
+
+            if ($restantes <= 0) {
+                throw new DomainException(
+                    'Ya alcanzaste el límite de ' . self::MAX_CUPONES_POR_OFERTA
+                    . ' cupones para esta oferta.'
+                );
+            }
+
+            if ($cantidad > $restantes) {
+                throw new DomainException(
+                    'Puedes comprar un máximo de ' . self::MAX_CUPONES_POR_OFERTA
+                    . " cupones de la misma oferta. Puedes comprar {$restantes} más."
                 );
             }
 

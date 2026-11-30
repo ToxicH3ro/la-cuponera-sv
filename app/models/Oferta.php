@@ -133,7 +133,7 @@ class Oferta
     }
 
     /**
-     * Registra una oferta nueva en estado borrador.
+     * Registra una oferta nueva, en borrador por defecto.
      */
     public function crear(
         int $empresaId,
@@ -144,11 +144,18 @@ class Oferta
         string $fechaInicio,
         string $fechaFin,
         string $fechaLimiteCanje,
-        ?int $cantidadMaxima = null
+        ?int $cantidadMaxima = null,
+        string $estado = 'borrador'
     ): int {
         if ($empresaId <= 0) {
             throw new InvalidArgumentException(
                 'El ID de empresa no es válido.'
+            );
+        }
+
+        if (!in_array($estado, ['borrador', 'publicada'], true)) {
+            throw new InvalidArgumentException(
+                'Selecciona un estado válido para la oferta.'
             );
         }
 
@@ -254,7 +261,7 @@ class Oferta
             'fecha_fin' => $fin,
             'fecha_limite_canje' => $limiteCanje,
             'cantidad_maxima' => $cantidadMaxima,
-            'estado' => 'borrador',
+            'estado' => $estado,
         ]);
 
         return (int) $this->pdo->lastInsertId();

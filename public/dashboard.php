@@ -79,12 +79,14 @@ $paneles = [
             [
                 'titulo' => 'Mis ofertas',
                 'descripcion' => 'Consulta tus ofertas registradas.',
-                'url' => 'empresa/ofertas',
+                'url' => 'mis-ofertas.php',
             ],
             [
                 'titulo' => 'Publicar ofertas',
                 'descripcion' => 'Prepara promociones para tus clientes.',
-                'url' => '#',
+                'url' => ($perfilEmpresa['estado_aprobacion'] ?? null) === 'aprobada'
+                    ? 'publicar-oferta.php'
+                    : '#',
             ],
         ],
     ],
