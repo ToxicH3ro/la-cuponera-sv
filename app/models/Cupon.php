@@ -4,6 +4,28 @@ declare(strict_types=1);
 
 class Cupon
 {
+    /**
+     * Cuenta los cupones de una oferta adquiridos en compras completadas.
+     */
+    public function contarCompradosPorCliente(int $clienteId, int $ofertaId): int
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT COUNT(*)
+             FROM cupones c
+             INNER JOIN compras co ON co.id = c.compra_id
+             WHERE co.cliente_id = :cliente_id
+               AND c.oferta_id = :oferta_id
+               AND co.estado = 'completada'"
+        );
+
+        $stmt->execute([
+            'cliente_id' => $clienteId,
+            'oferta_id' => $ofertaId,
+        ]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
     public function __construct(
         private PDO $pdo
     ) {

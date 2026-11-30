@@ -6,6 +6,8 @@ require_once dirname(__DIR__) . '/app/config/database.php';
 require_once dirname(__DIR__) . '/app/helpers/auth.php';
 require_once dirname(__DIR__) . '/app/controllers/OfertaController.php';
 
+require_once dirname(__DIR__) . '/app/services/CompraService.php';
+
 iniciarSesion();
 
 $usuario = obtenerUsuarioAutenticado();
@@ -295,6 +297,7 @@ $tituloPagina = $oferta !== null
                                 name="cantidad"
                                 value="1"
                                 min="1"
+                                max="<?= CompraService::MAX_CUPONES_POR_OFERTA ?>"
                                 step="1"
                                 required
                             >
