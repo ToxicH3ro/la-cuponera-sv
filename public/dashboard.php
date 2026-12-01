@@ -88,6 +88,13 @@ $paneles = [
                     ? 'publicar-oferta.php'
                     : '#',
             ],
+            [
+                'titulo' => 'Canjear cupones',
+                'descripcion' => 'Valida y registra los cupones de tus ofertas.',
+                'url' => ($perfilEmpresa['estado_aprobacion'] ?? null) === 'aprobada'
+                    ? 'canjear-cupon.php'
+                    : '#',
+            ],
         ],
     ],
 
