@@ -22,3 +22,5 @@ RUN printf '%s\n' \
     && a2enconf cuponera
 
 WORKDIR /var/www/html
+
+RUN echo "date.timezone=America/El_Salvador" > /usr/local/etc/php/conf.d/timezone.ini

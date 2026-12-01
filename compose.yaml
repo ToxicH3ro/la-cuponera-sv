@@ -11,6 +11,7 @@ services:
 
   db:
     image: mariadb:11.4
+    command: ["--default-time-zone=-06:00"]
     environment:
       MARIADB_ROOT_PASSWORD: root_local_123
       MARIADB_DATABASE: la_cuponera_sv
